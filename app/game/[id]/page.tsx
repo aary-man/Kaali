@@ -273,7 +273,7 @@ export default function GamePage() {
   }
 
   const myHand = gameState.hands[playerId] || [];
-  // Trick-end hold: keep the completed trick (incl. the last card) visible for 10s.
+  // Trick-end hold: keep the completed trick (incl. the last card) visible for a few seconds.
   const heldTrick = gameState.tricks[gameState.tricks.length - 1];
   const holdRemainingMs =
     heldTrick?.completedAt && heldTrick.winnerId && heldTrick.plays.length === gameState.players.length
@@ -529,6 +529,36 @@ export default function GamePage() {
                 </div>
               </div>
             )}
+
+            {gameState.bidderId && gameState.winningBid && gameState.phase !== 'bidding' && gameState.phase !== 'lobby' && gameState.phase !== 'choose_trump_and_partners' && (() => {
+              // Running tally of trick points won by the bidder, plus any revealed partners
+              // (a partner's earlier tricks count as soon as they are revealed).
+              const bidderId = gameState.bidderId;
+              const partnerIds = (gameState.partnerPlayerIds ?? []).filter((p) => p !== bidderId);
+              const pointsFor = (pid: string) =>
+                gameState.tricks.reduce((sum, t) => (t.winnerId === pid ? sum + (t.points ?? 0) : sum), 0);
+              const bidderPts = pointsFor(bidderId);
+              const partnerPts = partnerIds.reduce((sum, pid) => sum + pointsFor(pid), 0);
+              const total = bidderPts + partnerPts;
+              const bidAmount = gameState.winningBid.amount;
+              return (
+                <div className="rounded-xl border border-[#2b2b2b] bg-[#1f1f1f] px-4 py-2 text-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-semibold text-gray-100">Bidder team points</span>
+                    <span className={`text-lg font-bold ${total >= bidAmount ? 'text-emerald-400' : 'text-white'}`}>
+                      {total} <span className="text-sm font-medium text-gray-400">/ {bidAmount} bid</span>
+                    </span>
+                  </div>
+                  <div className="mt-1 text-xs text-gray-400">
+                    {displayName(bidderId)} (bidder): {bidderPts}
+                    {partnerIds.map((pid) => (
+                      <span key={pid}> · {displayName(pid)} (partner): {pointsFor(pid)}</span>
+                    ))}
+                    {partnerIds.length === 0 && <span> · Partner not revealed yet</span>}
+                  </div>
+                </div>
+              );
+            })()}
 
             {trickJustEnded && currentTrick?.winnerId && (
               <div className="rounded-xl border border-[#2b2b2b] bg-[#1f1f1f] px-4 py-2 text-sm font-medium">

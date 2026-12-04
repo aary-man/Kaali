@@ -1,7 +1,7 @@
 import { Card, Suit, Trick } from './types';
 
 // How long a completed trick stays visible before the next card can be played.
-export const TRICK_END_DELAY_MS = 10_000;
+export const TRICK_END_DELAY_MS = 5_000;
 
 export function cardPoints(card: Card): number {
   if (card.rank === 'A') return 15;
